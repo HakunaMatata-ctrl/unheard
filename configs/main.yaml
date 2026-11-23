@@ -1,0 +1,31 @@
+# DEN733 project: ESC-10 under unseen speech/environment noise
+paths:
+  data_root: ~/datasets/den733
+  esc50: ~/datasets/den733/ESC-50-master
+  librispeech: ~/datasets/den733/LibriSpeech/dev-clean
+  demand: ~/datasets/den733/demand
+  manifests: manifests
+sample_rate: 16000
+seed: 2026
+snrs_db: [20, 10, 5, 0, -5]
+librispeech_split: {train: 24, val: 6, test: 10}   # speakers, disjoint
+esc50_noise:
+  # ESC-50 classes outside ESC-10, excluding sounds close to the 10 targets
+  train: [keyboard_typing, mouse_click, door_wood_knock, can_opening, washing_machine,
+          footsteps, glass_breaking, church_bells, car_horn, train, clapping, brushing_teeth,
+          frog, cow, pig, sheep]
+  val: [door_wood_creaks, drinking_sipping, insects, siren, fireworks]
+  excluded_close_to_targets: [hen, crow, cat, water_drops, pouring_water, toilet_flush,
+          thunderstorm, wind, crickets, chirping_birds, laughing, coughing, breathing, snoring,
+          clock_alarm, airplane, engine, hand_saw, vacuum_cleaner]
+demand_test:
+  babble: [PCAFETER, PRESTO, OMEETING]
+  nonspeech: [STRAFFIC, PSTATION]
+# --- experiment settings (step 8+) ---
+cache: ~/datasets/den733/cache          # features live outside iCloud
+seeds: [0, 1, 2]
+test_pools: [demand_babble, demand_nonspeech, speech_test]
+val_snrs_db: [10, 0]                    # validation noise: esc50_val + speech_val
+aug: {copies: 4, snr_range_db: [0, 20], pools: [esc50_train, speech_train]}
+features: {n_fft: 1024, hop: 320, n_mels: 64, n_mfcc: 40}
+cnn: {channels: [16, 32, 64, 128], dropout: 0.3, epochs: 80, patience: 15, batch: 32, lr: 0.001, weight_decay: 0.0001}

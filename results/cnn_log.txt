@@ -1,0 +1,51 @@
+Device: cpu  |  SmallCNN parameters: 98,682
+B seed=0 fold=1  best_epoch= 34/ 49  val=0.706   61.4s
+B seed=0 fold=2  best_epoch= 46/ 61  val=0.697   75.3s
+B seed=0 fold=3  best_epoch= 33/ 48  val=0.728   59.6s
+B seed=0 fold=4  best_epoch= 44/ 59  val=0.739   73.9s
+B seed=0 fold=5  best_epoch= 23/ 38  val=0.645   49.1s
+B seed=1 fold=1  best_epoch= 18/ 33  val=0.699   42.4s
+B seed=1 fold=2  best_epoch= 38/ 53  val=0.711   67.2s
+B seed=1 fold=3  best_epoch= 40/ 55  val=0.721   70.0s
+B seed=1 fold=4  best_epoch= 30/ 45  val=0.706   57.4s
+B seed=1 fold=5  best_epoch= 25/ 40  val=0.665   51.0s
+B seed=2 fold=1  best_epoch= 19/ 34  val=0.679   44.2s
+B seed=2 fold=2  best_epoch= 14/ 29  val=0.646   52.5s
+B seed=2 fold=3  best_epoch= 49/ 64  val=0.766  135.3s
+B seed=2 fold=4  best_epoch= 26/ 41  val=0.693   51.2s
+B seed=2 fold=5  best_epoch= 39/ 54  val=0.665   67.0s
+C seed=0 fold=1  best_epoch= 15/ 30  val=0.782  153.0s
+C seed=0 fold=2  best_epoch= 27/ 42  val=0.790  220.4s
+C seed=0 fold=3  best_epoch= 14/ 29  val=0.817  151.4s
+C seed=0 fold=4  best_epoch= 20/ 35  val=0.801  516.6s
+C seed=0 fold=5  best_epoch= 17/ 32  val=0.739  483.1s
+C seed=1 fold=1  best_epoch= 14/ 29  val=0.811  495.5s
+C seed=1 fold=2  best_epoch= 54/ 69  val=0.798  1562.1s
+C seed=1 fold=3  best_epoch= 21/ 36  val=0.842  668.0s
+C seed=1 fold=4  best_epoch=  9/ 24  val=0.776  303.9s
+C seed=1 fold=5  best_epoch= 48/ 63  val=0.774  765.9s
+C seed=2 fold=1  best_epoch= 14/ 29  val=0.810  424.6s
+C seed=2 fold=2  best_epoch= 12/ 27  val=0.779  324.6s
+C seed=2 fold=3  best_epoch= 41/ 56  val=0.842  777.0s
+C seed=2 fold=4  best_epoch= 29/ 44  val=0.783  382.4s
+C seed=2 fold=5  best_epoch= 22/ 37  val=0.814  520.9s
+
+Macro-F1 on test folds (mean±std over folds and seeds)
+system                            A           A+            B            C
+noise            snr                                                      
+clean             inf   0.738±0.047  0.750±0.048  0.828±0.041  0.841±0.035
+demand_babble    -5.0   0.232±0.067  0.243±0.044  0.231±0.078  0.298±0.081
+                  0.0   0.338±0.065  0.391±0.040  0.346±0.066  0.484±0.075
+                  5.0   0.436±0.057  0.507±0.060  0.477±0.068  0.645±0.087
+                  10.0  0.515±0.084  0.582±0.041  0.581±0.073  0.734±0.060
+                  20.0  0.612±0.037  0.694±0.028  0.717±0.073  0.834±0.032
+demand_nonspeech -5.0   0.109±0.034  0.144±0.048  0.167±0.043  0.224±0.082
+                  0.0   0.199±0.037  0.272±0.048  0.296±0.076  0.418±0.098
+                  5.0   0.368±0.057  0.444±0.052  0.435±0.082  0.599±0.069
+                  10.0  0.480±0.056  0.546±0.058  0.592±0.066  0.746±0.066
+                  20.0  0.644±0.040  0.682±0.048  0.740±0.040  0.825±0.046
+speech_test      -5.0   0.193±0.040  0.485±0.075  0.474±0.071  0.601±0.113
+                  0.0   0.238±0.047  0.583±0.062  0.560±0.068  0.736±0.060
+                  5.0   0.371±0.024  0.650±0.048  0.609±0.078  0.795±0.039
+                  10.0  0.472±0.031  0.694±0.048  0.635±0.077  0.803±0.046
+                  20.0  0.537±0.057  0.722±0.039  0.692±0.094  0.840±0.039

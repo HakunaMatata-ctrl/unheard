@@ -1,0 +1,17 @@
+# allow-list: ignore everything, then include only the code package
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/run_all.sh
+!/make_zip.sh
+!/configs/
+!/src/
+!/results/
+!/models/
+!/figures/
+# never commit
+results/run_all_log.txt
+__pycache__/
+*.pyc
+.DS_Store

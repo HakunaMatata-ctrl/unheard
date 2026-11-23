@@ -1,0 +1,18 @@
+\begin{table*}[t]
+\caption{Macro-F1 (mean$\pm$std over folds and seeds) and per-clip CPU cost. Best value per column in bold.}
+\label{tab:results}
+\centering
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Real babble} & \multicolumn{2}{c}{Real traffic/station} & \multicolumn{2}{c}{Matched type} & \multicolumn{2}{c}{Cost} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(l){9-10}
+System & Clean & 0 dB & Mean$^\dagger$ & 0 dB & Mean$^\dagger$ & 0 dB & Mean$^\dagger$ & ms/clip & KB \\
+\midrule
+MFCC+SVM, clean & 0.74$\pm$0.05 & 0.34$\pm$0.06 & 0.43 & 0.20$\pm$0.04 & 0.36 & 0.24$\pm$0.05 & 0.36 & \textbf{3.4} & \textbf{298} \\
+MFCC+SVM, noise-aware & 0.75$\pm$0.05 & 0.39$\pm$0.04 & 0.48 & 0.27$\pm$0.05 & 0.42 & 0.58$\pm$0.06 & 0.63 & 3.6 & 1152 \\
+CNN, clean & 0.83$\pm$0.04 & 0.35$\pm$0.07 & 0.47 & 0.30$\pm$0.08 & 0.45 & 0.56$\pm$0.07 & 0.59 & 6.4 & 387 \\
+CNN, noise-aware & \textbf{0.84$\pm$0.03} & \textbf{0.48$\pm$0.07} & \textbf{0.60} & \textbf{0.42$\pm$0.10} & \textbf{0.56} & \textbf{0.74$\pm$0.06} & \textbf{0.76} & 6.1 & 387 \\
+\bottomrule
+\multicolumn{10}{l}{\footnotesize $^\dagger$Mean macro-F1 over test SNRs (-5, 0, 5, 10, 20 dB). Cost: single-thread CPU time per 5-s clip incl.\ feature extraction, excl.\ audio loading; median of 5 runs (lower is better).}
+\end{tabular}
+\end{table*}

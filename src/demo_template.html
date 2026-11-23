@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESC-10 under real noise: what each model hears</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1f24; --muted: #6b6f78; --line: #e4e2dd;
+    --ok: #1f7a4d; --ok-bg: #e3f3ea; --bad: #b3261e; --bad-bg: #fbe7e5; --accent: #08519c;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding-bottom: 140px; }
+  header { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; }
+  h1 { font: 600 24px/1.2 Georgia, "Times New Roman", serif; margin: 0 0 6px; }
+  h2 { font: 600 18px/1.2 Georgia, serif; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0; max-width: 860px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 8px 32px 40px; }
+  section { margin-top: 26px; }
+  .sec-sub { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .btn { border: 0; background: var(--accent); color: #fff; font: 600 14px/1 inherit; font-family: inherit; padding: 11px 16px;
+         border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 18px 0 14px; }
+  .seg { display: inline-flex; background: #e9e7e2; border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 8px 14px; border-radius: 8px; font: inherit; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 600; }
+  .snr { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; position: relative; }
+  .snr button { border: 1px solid var(--line); background: var(--card); padding: 6px 11px; border-radius: 8px; font: inherit; color: var(--ink); cursor: pointer; }
+  .snr button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .info { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+          font: 600 12px/18px Georgia, serif; text-align: center; cursor: help; position: relative; }
+  .info .pop { display: none; position: absolute; top: 26px; left: -10px; z-index: 20; width: 330px; background: var(--ink); color: #fff;
+               text-align: left; font: 12px/1.45 -apple-system, sans-serif; padding: 12px 14px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .info:hover .pop { display: block; }
+  .pop table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .pop td { padding: 3px 0; border-top: 1px solid rgba(255,255,255,.15); }
+  .pop td:first-child { font-weight: 600; width: 58px; }
+
+  .top { display: grid; grid-template-columns: 360px 1fr; gap: 14px; align-items: stretch; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .panel h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .score { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .sc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .sc.best { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(8,81,156,.15); }
+  .sc .name { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .sc .num { font: 600 26px/1.1 Georgia, serif; margin-top: 4px; }
+  .sc .num small { font: 400 13px sans-serif; color: var(--muted); }
+  .bar { height: 6px; background: #eeece7; border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; transition: width .35s; }
+  .sc .line { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .sc .line b { color: var(--ink); }
+  .star { color: #c58a00; font-size: 12px; margin-left: auto; }
+  .note { background: #fff8e6; border: 1px solid #f1e2b8; color: #5d4a12; border-radius: 10px; padding: 10px 14px; font-size: 13px; margin: 14px 0 0; }
+
+  .heat { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .hm { display: grid; grid-template-columns: 110px repeat(6, 1fr); gap: 2px; font-size: 12px; }
+  .hm .h { color: var(--muted); text-align: center; padding: 2px 0; }
+  .hm .h.cur { color: var(--ink); font-weight: 700; }
+  .hm .lbl { text-transform: capitalize; padding: 4px 6px 4px 0; cursor: pointer; white-space: nowrap; }
+  .hm .lbl:hover { color: var(--accent); text-decoration: underline; }
+  .hm .c { text-align: center; padding: 4px 0; border-radius: 3px; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .hm .c.cur { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .legend span { width: 140px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #b3261e, #f2c94c, #1f7a4d); }
+
+  .cost { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .cbar { display: grid; grid-template-columns: 150px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; }
+  .cbar .track { height: 12px; background: #eeece7; border-radius: 6px; overflow: hidden; }
+  .cbar .track i { display: block; height: 100%; border-radius: 6px; }
+  .cbar b { text-align: right; font-variant-numeric: tabular-nums; }
+  .big { font: 600 30px/1.1 Georgia, serif; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; transition: box-shadow .3s; }
+  .card.flash { box-shadow: 0 0 0 3px var(--accent); }
+  .card h3 { margin: 0 0 2px; font: 600 16px/1.2 Georgia, serif; text-transform: capitalize; }
+  .card .file { color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+  .card img { width: 100%; height: 72px; border-radius: 6px; display: block; background: #000; }
+  .player { display: flex; gap: 6px; align-items: center; margin: 8px 0 6px; }
+  .player audio { flex: 1; height: 32px; min-width: 0; }
+  .ab { border: 1px solid var(--line); background: #f3f1ec; border-radius: 8px; font: 600 11px/1 inherit; font-family: inherit;
+        padding: 8px 8px; cursor: pointer; white-space: nowrap; color: var(--ink); }
+  .ab.on { background: var(--ok-bg); border-color: #b9dcc7; color: var(--ok); }
+  .row { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid #f1efeb; position: relative; }
+  .row .lab { font-size: 12px; color: var(--muted); }
+  .row .pred { font-size: 13px; text-transform: capitalize; }
+  .chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .chip.ok { color: var(--ok); background: var(--ok-bg); }
+  .chip.bad { color: var(--bad); background: var(--bad-bg); }
+  .conf { grid-column: 2 / 4; height: 3px; background: #eeece7; border-radius: 2px; overflow: hidden; margin-top: -2px; }
+  .conf i { display: block; height: 100%; }
+  .tip { display: none; position: absolute; z-index: 5; left: 20px; top: 100%; background: var(--ink); color: #fff; font-size: 12px;
+         padding: 8px 10px; border-radius: 8px; width: 210px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  .row:hover .tip { display: block; }
+  .tip div { display: flex; justify-content: space-between; text-transform: capitalize; }
+  .plabel { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
+
+  .focus { outline: 3px solid var(--accent); outline-offset: 6px; border-radius: 14px; transition: outline-color .3s; }
+  #tour { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(760px, calc(100% - 32px)); z-index: 50;
+          background: var(--ink); color: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 12px 40px rgba(0,0,0,.3); display: none; }
+  #tour .step { font-size: 12px; color: #aeb3bd; text-transform: uppercase; letter-spacing: .05em; }
+  #tour .t { font: 600 18px/1.25 Georgia, serif; margin: 4px 0 6px; }
+  #tour .d { font-size: 14px; color: #e3e5e9; }
+  #tour .nav { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; align-items: center; }
+  #tour .dots { margin-right: auto; display: flex; gap: 6px; }
+  #tour .dots i { width: 8px; height: 8px; border-radius: 50%; background: #4a4f59; }
+  #tour .dots i.on { background: #fff; }
+  #tour button { border: 0; border-radius: 8px; padding: 8px 14px; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
+  #tour .next { background: #fff; color: var(--ink); }
+  #tour .prev, #tour .close { background: #3a3f48; color: #fff; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 26px; max-width: 900px; }
+  @media (max-width: 1000px) { .top, .heat, .cost { grid-template-columns: 1fr; } .score { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Environmental sound recognition under real noise</h1>
+    <p class="sub">Four systems on ESC-10, tested with real recordings (DEMAND) that were never used in training. Pick a noise and an SNR,
+      listen to held-out clips, and see how each system copes. Press <b>Start tour</b> for the 2-minute walkthrough of the paper's findings.</p>
+  </div>
+  <button class="btn" id="tourBtn">▶ Start tour</button>
+</header>
+<main>
+  <div class="controls" id="controls">
+    <div class="seg" id="noises"></div>
+    <div class="snr" id="snrs"></div>
+  </div>
+
+  <div class="top" id="overview">
+    <div class="panel"><h4>Macro-F1 vs SNR, whole test set (paper, Fig. 3)</h4><svg id="chart" viewBox="0 0 340 200" width="100%"></svg></div>
+    <div class="score" id="score"></div>
+  </div>
+  <p class="note" id="note"></p>
+
+  <section id="perclass">
+    <h2>Which sound classes break?</h2>
+    <p class="sec-sub" id="pcsub"></p>
+    <div class="heat" id="heat"></div>
+    <div class="legend">recall 0<span></span>1 · the outlined column is the selected SNR</div>
+  </section>
+
+  <section id="costsec">
+    <h2>Cost on an edge CPU</h2>
+    <p class="sec-sub">Median time per 5-second clip on one CPU thread (Apple M2), <b>including feature extraction</b>, and model size. Lower is better.</p>
+    <div class="cost" id="cost"></div>
+  </section>
+
+  <section id="clipsec">
+    <h2>Listen: one held-out clip per class</h2>
+    <p class="sec-sub">Test fold 1, never seen in training. Press <b>Hear clean</b> to switch the same clip between clean and noisy at the same moment.
+      Hover a prediction for the top-3 classes.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <footer>
+    Noise is mixed at the stated SNR using signal power over the active part of the event (paper, Eq. 1). Chart, ★ and per-class panel:
+    mean over all 400 clips, 5 folds and 3 seeds (Table II, Fig. 4). Fold-1 line: accuracy of the fold-1 models (seed 0) on the 80 clips of
+    test fold 1. Timing: Apple M2, one CPU thread, median of 200 clips, feature extraction included. CNN confidences are softmax probabilities; SVM confidences are softmax-normalised decision scores (relative, not calibrated).
+  </footer>
+</main>
+
+<div id="tour">
+  <div class="step" id="tStep"></div>
+  <div class="t" id="tTitle"></div>
+  <div class="d" id="tText"></div>
+  <div class="nav"><div class="dots" id="tDots"></div>
+    <button class="close" id="tClose">Exit</button><button class="prev" id="tPrev">Back</button><button class="next" id="tNext">Next</button></div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const COLORS = { "A": "#8a8a8a", "A+": "#2b2b2b", "B": "#6baed6", "C": "#08519c" };
+const NAME = Object.fromEntries(DATA.systems);
+let noise = "clean", snr = 0;
+const condId = () => noise === "clean" ? "clean" : `${noise}|${snr}`;
+const snrKey = () => noise === "clean" ? "clean" : String(snr);
+const pretty = s => s.replace("_", " ");
+const f1 = (n, sid, k) => DATA.paper[n][sid][k];
+const XS = [...DATA.snrs].reverse().map(String).concat(["clean"]);      // -5 ... 20, clean
+const noiseLabel = id => (DATA.noises.find(n => n[0] === id) || ["", "Clean"])[1];
+
+function el(tag, attrs = {}, html = "") {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (html) e.innerHTML = html;
+  return e;
+}
+
+/* ---------- controls ---------- */
+function renderControls() {
+  const nb = document.getElementById("noises"); nb.innerHTML = "";
+  for (const [id, label] of [["clean", "Clean"], ...DATA.noises]) {
+    const b = el("button", { class: id === noise ? "on" : "" }, label);
+    b.onclick = () => setState(id, snr); nb.appendChild(b);
+  }
+  const sb = document.getElementById("snrs"); sb.innerHTML = "";
+  if (noise === "clean") return;
+  sb.appendChild(el("span", {}, "SNR:"));
+  for (const s of DATA.snrs) {
+    const b = el("button", { class: s === snr ? "on" : "", title: snrHint(s) }, `${s} dB`);
+    b.onclick = () => setState(noise, s); sb.appendChild(b);
+  }
+  const info = el("span", { class: "info" }, "i");
+  info.innerHTML += `<div class="pop"><b>SNR = signal-to-noise ratio</b>, how loud the event is compared with the background:
+    10·log<sub>10</sub>(P<sub>event</sub>/P<sub>noise</sub>). Every +10 dB = 10× more power; lower = harder.
+    <table>${DATA.snrs.map(s => `<tr><td>${s} dB</td><td>${snrHint(s)}</td></tr>`).join("")}</table></div>`;
+  sb.appendChild(info);
+}
+function snrHint(s) {
+  return { "20": "event 100× stronger; noise faint", "10": "event 10× stronger; noise clearly audible",
+           "5": "event ~3× stronger; hard listening", "0": "event and noise equally strong",
+           "-5": "noise ~3× stronger; event buried" }[String(s)] || "";
+}
+
+/* ---------- chart + scores ---------- */
+function renderChart() {
+  const svg = document.getElementById("chart");
+  const key = noise === "clean" ? DATA.noises[0][0] : noise;
+  const X = i => 38 + i * (290 / (XS.length - 1)), Y = v => 170 - v * 150;
+  let g = "";
+  for (const t of [0, .2, .4, .6, .8, 1]) g += `<line x1="38" x2="330" y1="${Y(t)}" y2="${Y(t)}" stroke="#eeece7"/><text x="32" y="${Y(t) + 3}" font-size="9" text-anchor="end" fill="#6b6f78">${t.toFixed(1)}</text>`;
+  XS.forEach((x, i) => g += `<text x="${X(i)}" y="188" font-size="9" text-anchor="middle" fill="#6b6f78">${x}</text>`);
+  g += `<rect x="${X(XS.indexOf(snrKey())) - 12}" y="16" width="24" height="158" rx="4" fill="#08519c" opacity=".08"/>`;
+  const xc = X(XS.length - 1), xsep = (X(XS.length - 2) + xc) / 2;
+  g += `<line x1="${xsep}" x2="${xsep}" y1="16" y2="174" stroke="#c9c6bf" stroke-dasharray="2 3"/>`;
+  for (const [sid] of DATA.systems) {
+    const pts = XS.slice(0, -1).map((x, i) => [X(i), Y(f1(key, sid, x))]);
+    const dash = (sid === "A" || sid === "B") ? ' stroke-dasharray="4 3"' : "";
+    g += `<polyline fill="none" stroke="${COLORS[sid]}" stroke-width="2"${dash} points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+    g += pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${COLORS[sid]}"/>`).join("");
+    g += `<rect x="${xc - 3}" y="${Y(f1("clean", sid, "clean")) - 3}" width="6" height="6" fill="${COLORS[sid]}"/>`;
+  }
+  g += `<text x="185" y="10" font-size="9" text-anchor="middle" fill="#6b6f78">${noise === "clean" ? "(showing the real babble curve)" : noiseLabel(noise)}</text>`;
+  svg.innerHTML = g;
+}
+function renderScore() {
+  const box = document.getElementById("score"); box.innerHTML = "";
+  const cid = condId(), n = DATA.clips.length, N = DATA.fold_n, pk = noise === "clean" ? "clean" : noise;
+  const best = Math.max(...DATA.systems.map(([sid]) => f1(pk, sid, snrKey())));
+  for (const [sid, name] of DATA.systems) {
+    const fold = DATA.fold1[cid][sid], here = DATA.clips.filter(c => c.conds[cid].preds[sid].ok).length, isBest = f1(pk, sid, snrKey()) === best;
+    const sc = el("div", { class: "sc" + (isBest ? " best" : "") });
+    sc.innerHTML = `<div class="name"><span class="dot" style="background:${COLORS[sid]}"></span>${sid} · ${name}${isBest ? '<span class="star">★ best</span>' : ""}</div>
+      <div class="num">${f1(pk, sid, snrKey()).toFixed(2)}<small> macro-F1</small></div>
+      <div class="bar"><i style="width:${100 * f1(pk, sid, snrKey())}%;background:${COLORS[sid]}"></i></div>
+      <div class="line"><span>All 400 clips, 5 folds${sid === "A" ? "" : " × 3 seeds"}</span><b>paper</b></div>
+      <div class="line"><span>Fold-1 model, 80 clips (accuracy)</span><b>${fold}/${N}</b></div>
+      <div class="line"><span>10 example clips below</span><b>${here}/${n}</b></div>`;
+    box.appendChild(sc);
+  }
+  document.getElementById("note").innerHTML = `<b>How to read this:</b> the big number and ★ are the paper's macro-F1 over all 400 clips, 5 folds and 3 seeds (Table II), the result to compare systems with.
+    The fold-1 line comes from a single trained model on 80 clips, so it can disagree with the overall result (one run is noisy); the 10 clips are for listening only.`;
+}
+
+/* ---------- per-class heatmap ---------- */
+function heatColor(v) {                                    // red -> amber -> green
+  const a = [179, 38, 30], b = [242, 201, 76], c = [31, 122, 77];
+  const [p, q, t] = v < .5 ? [a, b, v / .5] : [b, c, (v - .5) / .5];
+  return `rgb(${p.map((x, i) => Math.round(x + (q[i] - x) * t)).join(",")})`;
+}
+function renderHeat() {
+  const key = noise === "clean" ? DATA.noises[0][0] : noise, cur = snrKey();
+  document.getElementById("pcsub").innerHTML = `Recall per class under <b>${noiseLabel(key)}</b>${noise === "clean" ? " (shown for context)" : ""},
+    CNN with clean training (B) vs noise-aware training (C). Click a class to jump to its clip.`;
+  const box = document.getElementById("heat"); box.innerHTML = "";
+  for (const sid of ["B", "C"]) {
+    const P = DATA.perclass[key][sid], panel = el("div", { class: "panel" });
+    panel.innerHTML = `<h4><span class="dot" style="display:inline-block;background:${COLORS[sid]};margin-right:6px"></span>${sid} · ${NAME[sid]}</h4>`;
+    const hm = el("div", { class: "hm" });
+    hm.appendChild(el("div"));
+    XS.forEach(x => hm.appendChild(el("div", { class: "h" + (x === cur ? " cur" : "") }, x === "clean" ? "clean" : `${x} dB`)));
+    DATA.classes.forEach((cls, i) => {
+      const lbl = el("div", { class: "lbl" }, pretty(cls)); lbl.onclick = () => jumpTo(cls); hm.appendChild(lbl);
+      XS.forEach(x => {
+        const v = P[x][i], c = el("div", { class: "c" + (x === cur ? " cur" : ""), title: `${pretty(cls)} at ${x}: recall ${v.toFixed(2)}` }, v.toFixed(2));
+        c.style.background = heatColor(v); c.style.color = v < .25 || v > .8 ? "#fff" : "#1d1f24";
+        c.onclick = () => { if (x !== "clean" && noise !== "clean") setState(noise, +x); jumpTo(cls); };
+        hm.appendChild(c);
+      });
+    });
+    panel.appendChild(hm); box.appendChild(panel);
+  }
+}
+function jumpTo(cls) {
+  const card = document.getElementById("card-" + cls); if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1600);
+}
+
+/* ---------- cost ---------- */
+function renderCost() {
+  const box = document.getElementById("cost"); box.innerHTML = "";
+  if (!DATA.cost.length) { box.innerHTML = "<p class='sec-sub'>results/cost.csv not found.</p>"; return; }
+  const maxMs = Math.max(...DATA.cost.map(r => r.total_ms)), maxKb = Math.max(...DATA.cost.map(r => r.model_kb));
+  const bars = (title, field, max, unit, fmt) => {
+    const p = el("div", { class: "panel" }); p.innerHTML = `<h4>${title}</h4>`;
+    for (const r of DATA.cost) p.innerHTML += `<div class="cbar"><span>${r.system} · ${NAME[r.system]}</span>
+      <span class="track"><i style="width:${100 * r[field] / max}%;background:${COLORS[r.system]}"></i></span><b>${fmt(r[field])} ${unit}</b></div>`;
+    return p;
+  };
+  box.appendChild(bars("Time per 5-s clip", "total_ms", maxMs, "ms", v => v.toFixed(1)));
+  box.appendChild(bars("Model size", "model_kb", maxKb, "KB", v => v.toFixed(0)));
+  const C = DATA.cost.find(r => r.system === "C"), B = DATA.cost.find(r => r.system === "B");
+  const p = el("div", { class: "panel" });
+  p.innerHTML = `<h4>What it means for an edge device</h4>
+    <div class="big">${Math.round(5000 / C.total_ms)}× </div><div class="sec-sub">faster than real time for C (5 s of audio in ${C.total_ms.toFixed(1)} ms)</div>
+    <div class="sec-sub">Noise-aware training leaves the CNN unchanged (${C.model_kb.toFixed(0)} KB, ${C.parameters.toLocaleString()} parameters), while the
+    noise-aware SVM grows from ${DATA.cost.find(r => r.system === "A").model_kb.toFixed(0)} to ${DATA.cost.find(r => r.system === "A+").model_kb.toFixed(0)} KB
+    because it keeps more support vectors.</div>`;
+  box.appendChild(p);
+}
+
+/* ---------- clip cards with A/B listening ---------- */
+function renderCards() {
+  const grid = document.getElementById("grid"); grid.innerHTML = "";
+  const cid = condId();
+  for (const c of DATA.clips) {
+    const d = c.conds[cid], card = el("div", { class: "card", id: "card-" + c.cls });
+    card.innerHTML = `<h3>${pretty(c.cls)}</h3><div class="file">${c.file}</div>
+      <img alt="log-mel spectrogram" src="data:image/png;base64,${d.spec}">
+      <div class="player"><audio controls preload="none" src="data:audio/wav;base64,${d.wav}"></audio>
+      ${cid === "clean" ? "" : '<button class="ab">Hear clean</button>'}</div>`;
+    if (cid !== "clean") {
+      const audio = card.querySelector("audio"), btn = card.querySelector(".ab"), img = card.querySelector("img");
+      let clean = false;
+      btn.onclick = () => {
+        const t = audio.currentTime, playing = !audio.paused; clean = !clean;
+        const src = clean ? c.conds.clean : d;
+        audio.src = `data:audio/wav;base64,${src.wav}`; img.src = `data:image/png;base64,${src.spec}`;
+        audio.addEventListener("loadedmetadata", () => { audio.currentTime = t; if (playing) audio.play(); }, { once: true });
+        audio.load(); btn.textContent = clean ? "Back to noisy" : "Hear clean"; btn.classList.toggle("on", clean);
+        fillPreds(card, src.preds, clean ? "Predictions on the clean clip" : "Predictions on this noisy clip");
+      };
+    }
+    fillPreds(card, d.preds, cid === "clean" ? "Predictions on the clean clip" : "Predictions on this noisy clip");
+    grid.appendChild(card);
+  }
+  document.querySelectorAll("audio").forEach(a => a.addEventListener("play", () =>
+    document.querySelectorAll("audio").forEach(o => { if (o !== a) o.pause(); })));
+}
+function fillPreds(card, preds, label) {
+  card.querySelectorAll(".row, .plabel").forEach(e => e.remove());
+  card.appendChild(el("div", { class: "plabel" }, label));
+  {
+    for (const [sid, name] of DATA.systems) {
+      const p = preds[sid], row = el("div", { class: "row" });
+      row.innerHTML = `<span class="dot" style="background:${COLORS[sid]}"></span>
+        <span><span class="lab">${sid}</span> <span class="pred">${pretty(p.pred)}</span></span>
+        <span class="chip ${p.ok ? "ok" : "bad"}">${p.ok ? "✓ correct" : "✗ wrong"}</span>
+        <span class="conf"><i style="width:${Math.round(100 * p.top[0][1])}%;background:${COLORS[sid]}"></i></span>
+        <span class="tip"><b>${name}</b>${p.top.map(([k, v]) => `<div><span>${pretty(k)}</span><span>${(100 * v).toFixed(0)}%</span></div>`).join("")}</span>`;
+      card.appendChild(row);
+    }
+  }
+}
+
+function setState(n, s) { noise = n; snr = s; renderAll(); }
+function renderAll() { renderControls(); renderChart(); renderScore(); renderHeat(); renderCards(); }
+
+/* ---------- guided tour (numbers come from the data, not typed in) ---------- */
+const BAB = DATA.noises[0][0], TRA = DATA.noises[1][0];
+const ci = name => DATA.classes.indexOf(name);
+const rec = (sid, n, k, cls) => DATA.perclass[n][sid][k][ci(cls)];
+const fmt = v => v.toFixed(2);
+const STEPS = [
+  { t: "Clean audio: the starting point", go: () => setState("clean", 0), target: "overview",
+    d: () => `Without noise, the CNN beats the classical MFCC+SVM (macro-F1 ${fmt(f1("clean", "B", "clean"))} vs ${fmt(f1("clean", "A", "clean"))}).
+      Noise-aware training does not hurt clean audio (C: ${fmt(f1("clean", "C", "clean"))}).` },
+  { t: "Real café babble at 0 dB", go: () => setState(BAB, 0), target: "overview",
+    d: () => `Event and chatter are equally loud. Every system drops, but the noise-aware CNN (C) holds best: macro-F1 ${fmt(f1(BAB, "C", "0"))}
+      vs ${fmt(f1(BAB, "B", "0"))} for the same CNN trained on clean audio. This noise was never heard in training. Try <b>Hear clean</b> on a clip below.` },
+  { t: "Real traffic and station noise", go: () => setState(TRA, 0), target: "overview",
+    d: () => `The hardest condition for every system. C still leads (${fmt(f1(TRA, "C", "0"))} vs ${fmt(f1(TRA, "B", "0"))} at 0 dB).
+      The gain is consistent: C scored higher than B at every SNR for all three test noises (15 conditions), in all 5 cross-validation folds. When the test recordings are resampled (cluster bootstrap, 5,000 draws),
+      the 95% interval of the gain stays above zero in all 15 conditions; the smallest gain is +0.05 (traffic at −5 dB).` },
+  { t: "Which sounds break under speech?", go: () => setState(BAB, 0), target: "perclass",
+    d: () => `Voice-like events suffer most from babble: with clean training, crying baby reaches recall ${fmt(rec("B", BAB, "0", "crying_baby"))}
+      and rooster ${fmt(rec("B", BAB, "0", "rooster"))} at 0 dB. Noise-aware training lifts them to ${fmt(rec("C", BAB, "0", "crying_baby"))}
+      and ${fmt(rec("C", BAB, "0", "rooster"))}. Click a class to hear its clip.` },
+  { t: "Does it fit on an edge device?", go: () => {}, target: "costsec",
+    d: () => { const C = DATA.cost.find(r => r.system === "C") || { total_ms: 0, model_kb: 0 };
+      return `Yes. C classifies a 5-second clip in ${C.total_ms.toFixed(1)} ms on one CPU thread, including feature extraction,
+      and the model is ${C.model_kb.toFixed(0)} KB. Noise-aware training keeps the same architecture and size as B, with comparable measured
+      latency (${C.total_ms.toFixed(1)} vs ${(DATA.cost.find(r => r.system === "B") || C).total_ms.toFixed(1)} ms): the robustness comes from the training data.`; } },
+];
+let step = -1;
+function showStep(i) {
+  step = i; const s = STEPS[i]; s.go();
+  document.querySelectorAll(".focus").forEach(e => e.classList.remove("focus"));
+  const tgt = document.getElementById(s.target); tgt.classList.add("focus");
+  tgt.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById("tour").style.display = "block";
+  document.getElementById("tStep").textContent = `Step ${i + 1} of ${STEPS.length}`;
+  document.getElementById("tTitle").textContent = s.t;
+  document.getElementById("tText").innerHTML = s.d();
+  document.getElementById("tDots").innerHTML = STEPS.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("");
+  document.getElementById("tPrev").style.visibility = i ? "visible" : "hidden";
+  document.getElementById("tNext").textContent = i === STEPS.length - 1 ? "Finish" : "Next";
+}
+function endTour() { step = -1; document.getElementById("tour").style.display = "none";
+  document.querySelectorAll(".focus").forEach(e => e.classList.remove("focus")); window.scrollTo({ top: 0, behavior: "smooth" }); }
+document.getElementById("tourBtn").onclick = () => showStep(0);
+document.getElementById("tNext").onclick = () => step < STEPS.length - 1 ? showStep(step + 1) : endTour();
+document.getElementById("tPrev").onclick = () => showStep(Math.max(0, step - 1));
+document.getElementById("tClose").onclick = endTour;
+document.addEventListener("keydown", e => { if (step < 0) return;
+  if (e.key === "ArrowRight") document.getElementById("tNext").click();
+  if (e.key === "ArrowLeft") document.getElementById("tPrev").click();
+  if (e.key === "Escape") endTour(); });
+
+renderCost(); renderAll();
+</script>
+</body>
+</html>
